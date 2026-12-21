@@ -1,0 +1,62 @@
+
+pipeline {
+    agent any
+
+    stages {
+
+        stage('Git Checkout') {
+            steps {
+                git branch: 'main',
+                    url: 'YOUR_GITHUB_REPOSITORY_URL'
+            }
+        }
+
+        stage('Check Files') {
+            steps {
+                sh 'ls -la'
+            }
+        }
+
+        stage('Docker Build') {
+            steps {
+                sh 'docker build -t my-webpage .'
+            }
+        }
+
+        stage('Stop Old Container') {
+            steps {
+                sh '''
+                docker rm -f my-webpage-container || true
+                '''
+            }
+        }
+
+        stage('Deploy Website') {
+            steps {
+                sh '''
+                docker run -d \
+                --name my-webpage-container \
+                -p 8081:80 \
+                my-webpage
+                '''
+            }
+        }
+
+        stage('Test Website') {
+            steps {
+                sh 'curl -f http://localhost:8081'
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'Website deployed successfully!'
+        }
+
+        failure {
+            echo 'Website deployment failed!'
+        }
+    }
+}
+
